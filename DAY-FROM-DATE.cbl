@@ -47,14 +47,14 @@
            CALL "C$PARAMSIZE" USING 1
            EVALUATE RETURN-CODE
            WHEN 7
-           IF TEST-DAY-YYYYDDD(L-Input-Date-DT) > 0
+           IF TEST-DAY-YYYYDDD(NUMVAL(L-Input-Date-DT)) > 0
                MOVE 0 TO L-Output-Day-NUM
                GOBACK
            END-IF
-           MOVE DATE-OF-INTEGER(INTEGER-OF-DAY(L-Input-Date-DT))
+           MOVE DATE-OF-INTEGER(INTEGER-OF-DAY(NUMVAL(L-Input-Date-DT)))
            TO WS-Input-Date-DT
            WHEN 8
-           IF TEST-DATE-YYYYMMDD(L-Input-Date-DT) > 0
+           IF TEST-DATE-YYYYMMDD(NUMVAL(L-Input-Date-DT)) > 0
                MOVE 0 TO L-Output-Day-NUM
                GOBACK
            END-IF
@@ -91,3 +91,4 @@
            REMAINDER L-Output-Day-NUM.
            ADD 1 TO L-Output-Day-NUM.
            GOBACK.
+       END FUNCTION DAY-FROM-DATE.

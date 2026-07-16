@@ -36,8 +36,22 @@
        *>    for GCic occurs.
        *>*******************************************************************
        *>
-       78  LINEDRAW VALUE 1.
-       78  OS VALUE 'WINDOWS'.
-       78  SELCHAR VALUE '>'.
-       78  LPP VALUE '25'.
-       78  LPPP VALUE '25'.
+       *> Use >>DEFINE CONSTANT so values work with >>IF (GnuCOBOL 3.x)
+       *> and remain usable as compile-time constants in the source.
+       *>
+       >>DEFINE CONSTANT LINEDRAW AS 1
+       >>DEFINE CONSTANT OS AS 'MINGW'
+       >>DEFINE CONSTANT SELCHAR AS '>'
+       >>DEFINE CONSTANT LPP AS '25'
+       >>DEFINE CONSTANT LPPP AS '25'
+       *> Default feature switches (0=off, 1=on); overridable via cobc -DFn=1
+       >>DEFINE CONSTANT F1 AS 0
+       >>DEFINE CONSTANT F2 AS 0
+       >>DEFINE CONSTANT F3 AS 0
+       >>DEFINE CONSTANT F4 AS 0
+       >>DEFINE CONSTANT F5 AS 0
+       >>DEFINE CONSTANT F6 AS 0
+       >>DEFINE CONSTANT F7 AS 0
+       >>DEFINE CONSTANT F8 AS 0
+       >>DEFINE CONSTANT F9 AS 0
+       >>DEFINE CONSTANT F12 AS 0
