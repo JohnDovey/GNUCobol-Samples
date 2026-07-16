@@ -1145,12 +1145,16 @@ GC0712*> an application - invoke the appropriate application to      **
 GC0712*> allow the user to view the listing.                         **
 GC0712*>***************************************************************'
 GC0712 250-Autoload-Listing SECTION.
+GC0712*>   Open the .gclst file in a known viewer. Using bare
+GC0712*>   "cmd /c file.gclst" fails on Windows when no app is
+GC0712*>   associated with the .gclst extension (common default).
 GC0712     EVALUATE TRUE
 GC0712         WHEN WS-OS-Windows-BOOL OR WS-OS-Cygwin-BOOL
 GC0712             MOVE SPACES TO WS-Cmd-TXT
 GC0712             STRING
-GC0712                 'cmd /c '
+GC0712                 'cmd /c start "" notepad "'
 GC0712                 TRIM(WS-Listing-Filename-TXT,TRAILING)
+GC0712                 '"'
 GC0712                 DELIMITED SIZE INTO WS-Cmd-TXT
 GC0712             CALL 'SYSTEM' USING TRIM(WS-Cmd-TXT,TRAILING)
 GC0712         WHEN WS-OS-OSX-BOOL
