@@ -82,6 +82,24 @@
        01  WS-PAUSE                    PIC X(01) VALUE SPACE.
        01  WS-EDIT-ID                  PIC 9(08) VALUE 0.
        01  WS-ID-DISPLAY               PIC Z(7)9.
+      *> Fixed-width list row (80 cols) so columns line up under headers
+       01  WS-LIST-ROW-NUM             PIC 9(02) VALUE 3.
+       01  WS-LIST-LINE.
+           05  WS-LL-ID                PIC X(08).
+           05  FILLER                  PIC X(01) VALUE SPACE.
+           05  WS-LL-STATUS            PIC X(01).
+           05  FILLER                  PIC X(01) VALUE SPACE.
+           05  WS-LL-LAST              PIC X(18).
+           05  FILLER                  PIC X(01) VALUE SPACE.
+           05  WS-LL-FIRST             PIC X(14).
+           05  FILLER                  PIC X(01) VALUE SPACE.
+           05  WS-LL-CITY              PIC X(12).
+           05  FILLER                  PIC X(01) VALUE SPACE.
+           05  WS-LL-EMAIL             PIC X(22).
+       01  WS-LIST-HDR-1               PIC X(80) VALUE
+           "ID       S Last Name           First          City         Email".
+       01  WS-LIST-HDR-2               PIC X(80) VALUE
+           "-------- - ------------------ -------------- ------------ ----------------------".
        01  WS-CSV-LINE                 PIC X(800) VALUE SPACES.
        01  WS-CSV-FIELD                PIC X(120) VALUE SPACES.
        01  WS-CSV-PIECE                PIC X(120) VALUE SPACES.
@@ -308,17 +326,9 @@
            05 LINE 05 COL 05 PIC X(70) FROM WS-MESSAGE
               FOREGROUND-COLOR COB-COLOR-YELLOW HIGHLIGHT.
 
-       01  SCR-LIST-HEADER BACKGROUND-COLOR COB-COLOR-BLACK
-                           FOREGROUND-COLOR COB-COLOR-WHITE.
-           05 LINE 01 COL 01 BLANK SCREEN.
-           05 LINE 01 COL 01 VALUE
-              "ID       Status  Last Name                 First Name".
-           05 LINE 02 COL 01 VALUE
-              "-------- ------  ------------------------- ----------------".
-
        01  SCR-PAUSE-LINE.
-           05 LINE 24 COL 01 VALUE "Press Enter...".
-           05 LINE 24 COL 16 PIC X USING WS-PAUSE.
+           05 LINE 24 COL 01 VALUE "Press Enter to continue...".
+           05 LINE 24 COL 28 PIC X USING WS-PAUSE.
 
        PROCEDURE DIVISION.
        000-MAIN.
@@ -627,11 +637,11 @@
            MOVE 0 TO WS-LIST-COUNT
            MOVE 0 TO PERSON-ID OF PERSON-RECORD
            SET WS-NOT-EOF TO TRUE
-           DISPLAY SCR-LIST-HEADER
+           PERFORM 620-SHOW-LIST-HEADERS
            START PEOPLE-FILE
                KEY IS >= PERSON-ID OF PERSON-RECORD
                INVALID KEY
-                   DISPLAY "  (no records)"
+                   DISPLAY "  (no records)" AT LINE 4 COLUMN 1
                    MOVE SPACE TO WS-PAUSE
                    DISPLAY SCR-PAUSE-LINE
                    ACCEPT SCR-PAUSE-LINE
@@ -645,25 +655,21 @@
                    NOT AT END
                        IF NOT PERSON-DELETED OF PERSON-RECORD
                            ADD 1 TO WS-LIST-COUNT
-                           MOVE PERSON-ID OF PERSON-RECORD
-                               TO WS-ID-DISPLAY
-                           DISPLAY
-                               WS-ID-DISPLAY "   "
-                               PERSON-STATUS OF PERSON-RECORD "      "
-                               PERSON-LAST-NAME OF PERSON-RECORD(1:25)
-                               " "
-                               PERSON-FIRST-NAME OF PERSON-RECORD(1:16)
-                           IF FUNCTION MOD(WS-LIST-COUNT, 18) = 0
+                           PERFORM 630-FORMAT-LIST-LINE
+                           DISPLAY WS-LIST-LINE
+                               AT LINE WS-LIST-ROW-NUM COLUMN 1
+                           ADD 1 TO WS-LIST-ROW-NUM
+                           IF WS-LIST-ROW-NUM > 22
                                MOVE SPACE TO WS-PAUSE
                                DISPLAY SCR-PAUSE-LINE
                                ACCEPT SCR-PAUSE-LINE
-                               DISPLAY SCR-LIST-HEADER
+                               PERFORM 620-SHOW-LIST-HEADERS
                            END-IF
                        END-IF
                END-READ
            END-PERFORM
            IF WS-LIST-COUNT = 0
-               DISPLAY "  (no active records)"
+               DISPLAY "  (no active records)" AT LINE 4 COLUMN 1
            END-IF
            MOVE SPACE TO WS-PAUSE
            DISPLAY SCR-PAUSE-LINE
@@ -673,6 +679,29 @@
                   WS-ID-DISPLAY DELIMITED BY SIZE
                   " people." DELIMITED BY SIZE
                INTO WS-MESSAGE
+           .
+
+       620-SHOW-LIST-HEADERS.
+           DISPLAY SCR-CLEAR
+           DISPLAY WS-LIST-HDR-1 AT LINE 1 COLUMN 1
+               WITH FOREGROUND-COLOR COB-COLOR-CYAN HIGHLIGHT
+           DISPLAY WS-LIST-HDR-2 AT LINE 2 COLUMN 1
+               WITH FOREGROUND-COLOR COB-COLOR-CYAN
+           MOVE 3 TO WS-LIST-ROW-NUM
+           .
+
+       630-FORMAT-LIST-LINE.
+      *> Build one fixed-width row from PERSON-RECORD.
+      *> Note: use (field OF record) before (1:n) — otherwise
+      *> FIELD OF RECORD(1:n) slices the whole record, not the field.
+           MOVE SPACES TO WS-LIST-LINE
+           MOVE PERSON-ID OF PERSON-RECORD TO WS-ID-DISPLAY
+           MOVE WS-ID-DISPLAY TO WS-LL-ID
+           MOVE PERSON-STATUS OF PERSON-RECORD TO WS-LL-STATUS
+           MOVE PERSON-LAST-NAME OF PERSON-RECORD TO WS-LL-LAST
+           MOVE PERSON-FIRST-NAME OF PERSON-RECORD TO WS-LL-FIRST
+           MOVE PHYS-CITY OF PERSON-RECORD TO WS-LL-CITY
+           MOVE PERSON-EMAIL OF PERSON-RECORD TO WS-LL-EMAIL
            .
 
       *>================================================================
@@ -691,7 +720,7 @@
            MOVE 0 TO WS-FOUND-COUNT
            MOVE 0 TO PERSON-ID OF PERSON-RECORD
            SET WS-NOT-EOF TO TRUE
-           DISPLAY SCR-LIST-HEADER
+           PERFORM 620-SHOW-LIST-HEADERS
            START PEOPLE-FILE
                KEY IS >= PERSON-ID OF PERSON-RECORD
                INVALID KEY
@@ -708,23 +737,22 @@
                            PERFORM 710-CONTAINS
                            IF WS-MATCH
                                ADD 1 TO WS-FOUND-COUNT
-                               MOVE PERSON-ID OF PERSON-RECORD
-                                   TO WS-ID-DISPLAY
-                               DISPLAY
-                                   WS-ID-DISPLAY "   "
-                                   PERSON-STATUS OF PERSON-RECORD
-                                   "      "
-                                   PERSON-LAST-NAME OF
-                                       PERSON-RECORD(1:25)
-                                   " "
-                                   PERSON-FIRST-NAME OF
-                                       PERSON-RECORD(1:16)
+                               PERFORM 630-FORMAT-LIST-LINE
+                               DISPLAY WS-LIST-LINE
+                                   AT LINE WS-LIST-ROW-NUM COLUMN 1
+                               ADD 1 TO WS-LIST-ROW-NUM
+                               IF WS-LIST-ROW-NUM > 22
+                                   MOVE SPACE TO WS-PAUSE
+                                   DISPLAY SCR-PAUSE-LINE
+                                   ACCEPT SCR-PAUSE-LINE
+                                   PERFORM 620-SHOW-LIST-HEADERS
+                               END-IF
                            END-IF
                        END-IF
                END-READ
            END-PERFORM
            IF WS-FOUND-COUNT = 0
-               DISPLAY "  (no matches)"
+               DISPLAY "  (no matches)" AT LINE 4 COLUMN 1
            END-IF
            MOVE SPACE TO WS-PAUSE
            DISPLAY SCR-PAUSE-LINE
